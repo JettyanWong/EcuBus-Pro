@@ -5,14 +5,11 @@
       <el-select v-model="source" size="small" style="width: 130px" @change="page = 1">
         <el-option v-for="s in sources" :key="s" :label="s" :value="s" />
       </el-select>
-      <el-button size="small" class="refresh-button" :aria-busy="busy" @click="refresh">
-        <el-icon
-          :class="{ 'is-loading': busy }"
-          :style="{ visibility: busy ? 'visible' : 'hidden' }"
-        >
+      <el-button size="small" class="refresh-button" aria-label="刷新" :aria-busy="busy" @click="refresh">
+        <el-icon v-if="busy" class="is-loading">
           <Loading />
         </el-icon>
-        <span>刷新</span>
+        <span v-else>刷新</span>
       </el-button>
       <el-checkbox v-model="follow" size="small">跟随最新轮次</el-checkbox>
     </div>
