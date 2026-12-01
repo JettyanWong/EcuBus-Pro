@@ -5,7 +5,15 @@
       <el-select v-model="source" size="small" style="width: 130px" @change="page = 1">
         <el-option v-for="s in sources" :key="s" :label="s" :value="s" />
       </el-select>
-      <el-button size="small" :loading="busy" @click="refresh">刷新</el-button>
+      <el-button size="small" class="refresh-button" :aria-busy="busy" @click="refresh">
+        <el-icon
+          :class="{ 'is-loading': busy }"
+          :style="{ visibility: busy ? 'visible' : 'hidden' }"
+        >
+          <Loading />
+        </el-icon>
+        <span>刷新</span>
+      </el-button>
       <el-checkbox v-model="follow" size="small">跟随最新轮次</el-checkbox>
     </div>
     <div class="toolbar">
@@ -98,6 +106,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { Loading } from '@element-plus/icons-vue'
 import { useProjectStore } from '@r/stores/project'
 import { useDataStore } from '@r/stores/data'
 
@@ -294,6 +303,10 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.refresh-button {
+  width: 76px;
+  flex: 0 0 76px;
+}
 .records {
   display: flex;
   flex-direction: column;
