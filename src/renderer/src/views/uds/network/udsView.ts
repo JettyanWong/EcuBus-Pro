@@ -237,6 +237,7 @@ export class udsCeil {
       edit: boolean
       panel: boolean
       remove: boolean
+      records?: boolean
       lockY?: boolean
       lockX?: boolean
     }
@@ -321,7 +322,36 @@ export class udsCeil {
     if (view) {
       const boundaryTool = new joint.elementTools.Boundary()
       const toolsList = [boundaryTool]
-      let offset = -8
+      // Keep the original tool order, adding records at the bottom inside the node.
+      if (button.records) {
+        const RecordsButton = (joint.elementTools.Button as any).extend({
+          name: 'records-button',
+          options: {
+            markup: [
+              { tagName: 'title', textContent: '结构化记录' },
+              {
+                tagName: 'circle',
+                attributes: { r: 7, fill: 'var(--el-color-primary)', cursor: 'pointer' }
+              },
+              {
+                tagName: 'path',
+                attributes: {
+                  d: 'M-3-3H3M-3 0H3M-3 3H3',
+                  stroke: '#fff',
+                  'stroke-width': 1.2,
+                  'pointer-events': 'none'
+                }
+              }
+            ],
+            x: '0%',
+            y: '100%',
+            offset: { x: 8, y: -8 },
+            action: () => this.events.emit('records', this)
+          }
+        })
+        toolsList.push(new RecordsButton())
+      }
+      let offset = button.records ? -25 : -8
 
       if (button.edit) {
         const editButtonClass = (joint.elementTools.Button as any).extend({
@@ -458,7 +488,7 @@ export class udsCeil {
     return this.data.id
   }
   on(
-    event: 'edit' | 'add' | 'remove' | 'panel' | 'play' | 'dblclick' | 'contextmenu',
+    event: 'edit' | 'add' | 'remove' | 'panel' | 'play' | 'dblclick' | 'contextmenu' | 'records',
     cb: (ceil: udsCeil) => void
   ) {
     this.events.on(event, cb)
@@ -758,6 +788,7 @@ export class Node extends udsCeil {
       y,
       {
         panel: ig.isTest ? false : true,
+        records: !ig.isTest,
         edit: true,
         remove: ig.isTest ? false : true,
         lockX: false,
@@ -1017,6 +1048,20 @@ export class UDSView {
     }
     const element = new Node(this.paper!, this.graph, id, data, nodeXOffset, -200)
     nodeXOffset -= 250
+    element.on('records', () => {
+      void this.layout
+        .addWin('moduleRecords', `${id}_records`, {
+          name: `${data.name} · 结构化记录`,
+          params: { nodeId: id }
+        })
+        .then(() => {
+          const win = useProjectStore().project.wins[`${id}_records`]
+          if (win && !win.isMax) {
+            win.pos.y = Math.max(0, Math.min(win.pos.y, this.layout.height - win.pos.h))
+            win.pos.x = Math.max(0, Math.min(win.pos.x, this.layout.width - win.pos.w))
+          }
+        })
+    })
     element.on('remove', (ceil) => {
       const dataBase = useDataStore()
       const project = useProjectStore()

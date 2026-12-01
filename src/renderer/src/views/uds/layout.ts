@@ -52,6 +52,19 @@ export interface LayoutItem {
   layoutType?: 'bottom' | 'top' | 'left' | 'right'
 }
 export const layoutMap: Record<string, LayoutItem> = {
+  moduleRecords: {
+    i: 'ModuleRecords',
+    x: 0,
+    y: 0,
+    w: 900,
+    h: 600,
+    minW: 540,
+    minH: 360,
+    label: '结构化记录',
+    key: 'moduleRecords',
+    component: defineAsyncComponent(() => import('./network/moduleRecords.vue')),
+    icon: logIcon
+  },
   variable: {
     i: 'Variable',
     x: 0,
