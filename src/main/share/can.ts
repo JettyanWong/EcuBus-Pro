@@ -19,6 +19,7 @@ export type CanVendor =
   | 'zlg'
   | 'kvaser'
   | 'toomoss'
+  | 'tosun'
   | 'vector'
   | 'slcan'
   | 'ecubus'
@@ -44,6 +45,12 @@ export interface CanBaseInfo {
   toomossRes?: boolean
   zlgRes?: boolean
   candleRes?: boolean
+  /** Enable the 120 ohm termination resistor on a TOSUN TSCAN channel. */
+  tosunRes?: boolean
+  /** TLIBCANFDControllerType: 0 CAN, 1 ISO CAN FD, 2 non-ISO CAN FD. */
+  tosunControllerType?: number
+  /** TLIBCANFDControllerMode: 0 normal, 1 ACK off, 2 restricted. */
+  tosunControllerMode?: number
   slcanDelay?: number
   /** Renode External Control server host. Default 127.0.0.1. */
   renodeHost?: string
@@ -525,6 +532,9 @@ export interface CanDevice {
       dataCap?: CandleCapability
       fdSupported?: boolean
       Res?: boolean
+    }
+    tosun?: {
+      fdSupported?: boolean
     }
   }
 }

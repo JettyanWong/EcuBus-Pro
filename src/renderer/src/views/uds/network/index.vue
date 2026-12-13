@@ -102,6 +102,7 @@ import {
   getCeilInstanceAs
 } from './udsView'
 import { useGlobalStart } from '@r/stores/runtime'
+import { useAgentStore } from '@r/stores/agent'
 import fullscreenIcon from '@iconify/icons-material-symbols/fullscreen'
 import zoomInRounded from '@iconify/icons-material-symbols/zoom-in-rounded'
 import zoomOutRounded from '@iconify/icons-material-symbols/zoom-out-rounded'
@@ -1035,6 +1036,12 @@ onMounted(() => {
     if (ceil) {
       udsView.selectedElement = id
     }
+  })
+
+  // Select the module for Agent without opening its script dock.
+  paper.on('element:pointerclick', function (elementView) {
+    const id = elementView.model.id as string
+    if (dataBase.nodes[id]) useAgentStore().selectModule(id)
   })
 
   // Double click to edit

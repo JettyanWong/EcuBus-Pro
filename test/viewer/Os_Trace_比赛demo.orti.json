@@ -741,98 +741,98 @@
       "name": "OsTask_5ms",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(205,105,19)"
+      "color": "rgb(167,44,118)"
     },
     {
       "id": 1,
       "name": "OsTask_20ms",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(148,189,9)"
+      "color": "rgb(87,188,193)"
     },
     {
       "id": 2,
       "name": "OsTask_Event",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(239,174,191)"
+      "color": "rgb(72,40,170)"
     },
     {
       "id": 3,
       "name": "OsTask_init",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(190,28,85)"
+      "color": "rgb(34,5,112)"
     },
     {
       "id": 4,
       "name": "OsTask_10ms",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(110,83,139)"
+      "color": "rgb(228,54,48)"
     },
     {
       "id": 5,
       "name": "OsTask_100ms",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(16,194,146)"
+      "color": "rgb(167,173,40)"
     },
     {
       "id": 6,
       "name": "OsTask_Resource",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(235,204,169)"
+      "color": "rgb(112,141,116)"
     },
     {
       "id": 7,
       "name": "OsTask_Rand1",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(40,123,75)"
+      "color": "rgb(125,105,144)"
     },
     {
       "id": 8,
       "name": "OsTask_Rand2",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(43,47,53)"
+      "color": "rgb(2,57,55)"
     },
     {
       "id": 9,
       "name": "OsTask_Rand3",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(19,110,116)"
+      "color": "rgb(90,228,1)"
     },
     {
       "id": 10,
       "name": "OsTask_Idle_Core0",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(10,216,121)"
+      "color": "rgb(168,71,17)"
     },
     {
       "id": 0,
       "name": "SYS_TIMER_CORE0",
       "coreId": 0,
       "type": 1,
-      "color": "rgb(21,73,8)"
+      "color": "rgb(175,168,72)"
     },
     {
       "id": 1,
       "name": "CPU0_SB",
       "coreId": 0,
       "type": 1,
-      "color": "rgb(83,190,181)"
+      "color": "rgb(95,122,46)"
     },
     {
       "id": 2,
       "name": "CPU1_SB",
       "coreId": 0,
       "type": 1,
-      "color": "rgb(239,43,170)"
+      "color": "rgb(158,216,162)"
     }
   ],
   "resourceConfigs": [

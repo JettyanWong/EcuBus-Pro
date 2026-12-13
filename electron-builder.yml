@@ -24,8 +24,9 @@ win:
       arch:
         - x64
   publish:
-    provider: generic
-    url: ''
+    provider: github
+    owner: JettyanWong
+    repo: EcuBus-Pro
 nsis:
   oneClick: false
   allowElevation: true
@@ -51,6 +52,9 @@ mac:
   identity: null
   artifactName: EcuBus-Pro-${version}-${arch}.dmg
 linux:
+  extraResources:
+    - from: build/codex-linux-x64
+      to: codex
   target:
     - target: deb
     - target: rpm

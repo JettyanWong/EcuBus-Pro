@@ -56,10 +56,10 @@ export const layoutMap: Record<string, LayoutItem> = {
     i: 'ModuleRecords',
     x: 0,
     y: 0,
-    w: 900,
-    h: 600,
-    minW: 540,
-    minH: 360,
+    w: 1200,
+    h: 760,
+    minW: 640,
+    minH: 480,
     label: '结构化记录',
     key: 'moduleRecords',
     component: defineAsyncComponent(() => import('./network/moduleRecords.vue')),
@@ -516,6 +516,7 @@ export class Layout {
         layoutType: 'bottom'
       }
     }
+    this.normalizeModuleRecordsWins()
     for (const l of Object.values(this.data.project.wins)) {
       if (l.options.params && l.options.params.isPlugin) {
         //check plugin exist and enable
@@ -539,6 +540,21 @@ export class Layout {
       }
     }
     this.winSizeCheck(this.height, this.width)
+  }
+  private normalizeModuleRecordsWins() {
+    const wins = this.data.project.wins
+    const ids = Object.keys(wins).filter((id) => wins[id].title === 'moduleRecords')
+    if (!ids.length) return
+
+    const currentId = ids.includes('moduleRecords') ? 'moduleRecords' : ids[0]
+    const current = wins[currentId]
+    for (const id of ids) {
+      if (id !== currentId) delete wins[id]
+    }
+    if (currentId !== 'moduleRecords') delete wins[currentId]
+    current.id = 'moduleRecords'
+    current.options.name = undefined
+    wins.moduleRecords = current
   }
   setupParentElement(parentSelector: string) {
     this.parentElement = document.querySelector(parentSelector)

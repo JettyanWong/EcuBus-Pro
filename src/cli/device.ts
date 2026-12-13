@@ -35,7 +35,7 @@ export default async function main(
     if (device.type == 'can' && device.canDevice) {
       const canDevice = device.canDevice
 
-      const canBase = openCanDevice(canDevice)
+      const canBase = await openCanDevice(canDevice)
       if (canBase?.ready) await canBase.ready
 
       sysLog.info(`start can device ${canDevice.vendor}-${canDevice.handle} success`)

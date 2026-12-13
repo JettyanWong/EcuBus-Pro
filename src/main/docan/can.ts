@@ -1,45 +1,64 @@
 import { UdsDevice } from '../share/uds'
-import { PEAK_TP } from './peak'
 import dllLib from '../../../resources/lib/zlgcan.dll?asset&asarUnpack'
 import path from 'path'
-import { ZLG_CAN } from './zlg'
-import { KVASER_CAN } from './kvaser'
 import { SIMULATE_CAN } from './simulate'
-import { TOOMOSS_CAN } from './toomoss'
-import { VECTOR_CAN } from './vector'
-import { CanBaseInfo } from '../share/can'
+import { CanBaseInfo, CanDevice } from '../share/can'
 import { CanBase } from './base'
 import { SLCAN_CAN } from './slcan'
-import { Candle_CAN } from './candle'
 import { RENODE_CAN } from './renode'
 import { CANSUB_CAN } from './cansub'
 
-const libPath = path.dirname(dllLib)
-PEAK_TP.loadDllPath(libPath)
-ZLG_CAN.loadDllPath(libPath)
-KVASER_CAN.loadDllPath(libPath)
-TOOMOSS_CAN.loadDllPath(libPath)
-VECTOR_CAN.loadDllPath(libPath)
+type CanVendorClass = {
+  new (info: CanBaseInfo): CanBase
+  loadDllPath(path: string): void
+  getLibVersion(): string
+  getValidDevices(): CanDevice[]
+  unloadDll?(): void
+}
 
-export function openCanDevice(canDevice: CanBaseInfo) {
+const libPath = path.dirname(dllLib)
+const vendorClasses = new Map<string, CanVendorClass>()
+const nativeVendors = new Set(['peak', 'zlg', 'kvaser', 'toomoss', 'vector', 'candle', 'tosun'])
+
+async function loadCanVendor(vendor: string): Promise<CanVendorClass> {
+  const cached = vendorClasses.get(vendor)
+  if (cached) {
+    return cached
+  }
+
+  let vendorClass: CanVendorClass
+  if (vendor === 'peak') {
+    vendorClass = (await import('./peak')).PEAK_TP
+  } else if (vendor === 'zlg') {
+    vendorClass = (await import('./zlg')).ZLG_CAN
+  } else if (vendor === 'kvaser') {
+    vendorClass = (await import('./kvaser')).KVASER_CAN
+  } else if (vendor === 'toomoss') {
+    vendorClass = (await import('./toomoss')).TOOMOSS_CAN
+  } else if (vendor === 'vector') {
+    vendorClass = (await import('./vector')).VECTOR_CAN
+  } else if (vendor === 'candle') {
+    vendorClass = (await import('./candle')).Candle_CAN
+  } else if (vendor === 'tosun') {
+    vendorClass = (await import('./tosun')).TOSUN_CAN
+  } else {
+    throw new Error(`Unsupported native CAN vendor: ${vendor}`)
+  }
+
+  vendorClass.loadDllPath(libPath)
+  vendorClasses.set(vendor, vendorClass)
+  return vendorClass
+}
+
+export async function openCanDevice(canDevice: CanBaseInfo) {
   let canBase: CanBase | undefined
 
-  if (canDevice.vendor == 'peak') {
-    canBase = new PEAK_TP(canDevice)
-  } else if (canDevice.vendor == 'zlg') {
-    canBase = new ZLG_CAN(canDevice)
-  } else if (canDevice.vendor == 'kvaser') {
-    canBase = new KVASER_CAN(canDevice)
+  if (nativeVendors.has(canDevice.vendor)) {
+    canBase = new (await loadCanVendor(canDevice.vendor))(canDevice)
   } else if (canDevice.vendor == 'simulate') {
     canBase = new SIMULATE_CAN(canDevice)
-  } else if (canDevice.vendor == 'toomoss') {
-    canBase = new TOOMOSS_CAN(canDevice)
-  } else if (canDevice.vendor == 'vector') {
-    canBase = new VECTOR_CAN(canDevice)
   } else if (canDevice.vendor == 'slcan') {
     canBase = new SLCAN_CAN(canDevice)
-  } else if (canDevice.vendor == 'candle') {
-    canBase = new Candle_CAN(canDevice)
   } else if (canDevice.vendor == 'renode') {
     canBase = new RENODE_CAN(canDevice)
   } else if (canDevice.vendor == 'cansub') {
@@ -51,22 +70,14 @@ export function openCanDevice(canDevice: CanBaseInfo) {
 
 export function getCanVersion(vendor: string) {
   vendor = vendor.toUpperCase()
-  if (vendor === 'PEAK') {
-    return PEAK_TP.getLibVersion()
-  } else if (vendor === 'ZLG') {
-    return ZLG_CAN.getLibVersion()
-  } else if (vendor === 'KVASER') {
-    return KVASER_CAN.getLibVersion()
+  if (vendor === 'TOSUN') {
+    return 'TSCAN API'
+  } else if (nativeVendors.has(vendor.toLowerCase())) {
+    return 'Lazy loaded'
   } else if (vendor === 'SIMULATE') {
     return SIMULATE_CAN.getLibVersion()
-  } else if (vendor === 'TOOMOSS') {
-    return TOOMOSS_CAN.getLibVersion()
-  } else if (vendor === 'VECTOR') {
-    return VECTOR_CAN.getLibVersion()
   } else if (vendor === 'SLCAN') {
     return SLCAN_CAN.getLibVersion()
-  } else if (vendor === 'CANDLE') {
-    return Candle_CAN.getLibVersion()
   } else if (vendor === 'RENODE') {
     return RENODE_CAN.getLibVersion()
   } else if (vendor === 'CANSUB') {
@@ -76,24 +87,14 @@ export function getCanVersion(vendor: string) {
   }
 }
 
-export function getCanDevices(vendor: string) {
+export async function getCanDevices(vendor: string) {
   vendor = vendor.toUpperCase()
-  if (vendor === 'PEAK') {
-    return PEAK_TP.getValidDevices()
-  } else if (vendor === 'ZLG') {
-    return ZLG_CAN.getValidDevices()
-  } else if (vendor === 'KVASER') {
-    return KVASER_CAN.getValidDevices()
+  if (nativeVendors.has(vendor.toLowerCase())) {
+    return (await loadCanVendor(vendor.toLowerCase())).getValidDevices()
   } else if (vendor === 'SIMULATE') {
     return SIMULATE_CAN.getValidDevices()
-  } else if (vendor === 'TOOMOSS') {
-    return TOOMOSS_CAN.getValidDevices()
-  } else if (vendor === 'VECTOR') {
-    return VECTOR_CAN.getValidDevices()
   } else if (vendor === 'SLCAN') {
     return SLCAN_CAN.getValidDevices()
-  } else if (vendor === 'CANDLE') {
-    return Candle_CAN.getValidDevices()
   } else if (vendor === 'RENODE') {
     return RENODE_CAN.getValidDevices()
   } else if (vendor === 'CANSUB') {
@@ -104,5 +105,5 @@ export function getCanDevices(vendor: string) {
 }
 
 export function canClean() {
-  KVASER_CAN.unloadDll()
+  vendorClasses.get('kvaser')?.unloadDll?.()
 }

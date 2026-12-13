@@ -285,7 +285,7 @@ ipcMain.handle('ipc-delete-tester', async (event, ...arg) => {
 })
 
 ipcMain.handle('ipc-get-can-devices', async (event, ...arg) => {
-  return getCanDevices(arg[0])
+  return await getCanDevices(arg[0])
 })
 
 ipcMain.handle('ipc-get-eth-devices', async (event, ...arg) => {
@@ -426,7 +426,7 @@ async function globalStart(
         channleList.push(device.canDevice.id)
         const canDevice = device.canDevice
         activeKey = canDevice.name
-        const canBase = openCanDevice(canDevice)
+        const canBase = await openCanDevice(canDevice)
         if (canBase?.ready) {
           try {
             await waitForStart(canBase.ready, signal)

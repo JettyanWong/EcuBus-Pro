@@ -22,7 +22,7 @@ async function runSeq(
   )
   if (device.type == 'can' && device.canDevice) {
     //initialize the can device
-    const canBase = openCanDevice(device.canDevice)
+    const canBase = await openCanDevice(device.canDevice)
     if (canBase) {
       try {
         if (canBase.ready) await canBase.ready

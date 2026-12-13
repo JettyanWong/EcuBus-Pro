@@ -1,0 +1,107 @@
+name: Ubuntu amd64 release
+
+on:
+  push:
+    tags: ['linux-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: ./.github/actions/setup-python-build
+      - run: npm ci
+      - run: npm run native
+      - run: npm run worker
+      - run: npm run api
+      - run: npm run cli:build:linux
+      - name: Build Ubuntu amd64 installer
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          test "$GITHUB_REF_NAME" = "linux-v$version"
+          bash scripts/stage-codex-linux.sh
+          npm run build
+          npx --no-install electron-builder --linux deb --x64 --publish never
+        env:
+          MAIN_VITE_CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          MAIN_VITE_CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+      - name: Verify Codex from the finished installer
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./package.json").version')"
+          deb="dist/ecubuspro_${version}_amd64.deb"
+          test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+          unpacked="$(mktemp -d)"
+          dpkg-deb -x "$deb" "$unpacked"
+          mapfile -t runtimes < <(find "$unpacked" -path '*/resources/codex/bin/codex' -type f)
+          test "${#runtimes[@]}" -eq 1
+          test -x "${runtimes[0]}"
+          "${runtimes[0]}" --version
+          python3 - "${runtimes[0]}" <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          requests = [
+              {"id": 1, "method": "initialize", "params": {
+                  "clientInfo": {"name": "ecubus_agent", "title": "EcuBus-Pro", "version": "1.0.0"},
+                  "capabilities": {"experimentalApi": True},
+              }},
+              {"method": "initialized", "params": {}},
+              {"id": 2, "method": "account/read", "params": {"refreshToken": False}},
+          ]
+          with subprocess.Popen(
+              [sys.argv[1], "app-server", "--listen", "stdio://"],
+              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+          ) as server:
+              try:
+                  for request in requests:
+                      server.stdin.write(json.dumps(request) + "\n")
+                      server.stdin.flush()
+                      if "id" not in request:
+                          continue
+                      for line in server.stdout:
+                          reply = json.loads(line)
+                          if reply.get("id") == request["id"]:
+                              assert "result" in reply, reply
+                              break
+                      else:
+                          raise RuntimeError(f"App Server exited before replying to {request['method']}")
+              finally:
+                  server.kill()
+          PY
+          cd dist
+          sha256sum "ecubuspro_${version}_amd64.deb" > SHA256SUMS
+        timeout-minutes: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-amd64
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ubuntu-amd64
+      - name: Publish installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ./*.deb ./SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "EcuBus-Pro ${GITHUB_REF_NAME#linux-v} · Ubuntu amd64" \
+            --notes 'Ubuntu amd64 desktop installer with bundled Codex App Server. Sign in or configure a model connection in AI Agent settings to use inference.'

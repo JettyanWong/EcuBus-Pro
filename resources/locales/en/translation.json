@@ -1144,6 +1144,7 @@
         "kvaser": "KVASER",
         "simulate": "Simulate",
         "toomoss": "TOOMOSS",
+        "tosun": "TOSUN",
         "vector": "VECTOR",
         "slcan": "SLCAN",
         "candle": "CANDLE",
@@ -1162,6 +1163,8 @@
           "device": "Device",
           "refresh": "Refresh",
           "res120Enable": "120R Res Enable",
+          "tosunControllerType": "TOSUN Controller Type",
+          "tosunControllerMode": "TOSUN Controller Mode",
           "silentMode": "Silent Mode",
           "renodeHost": "Host",
           "renodePort": "Port",
@@ -1175,6 +1178,12 @@
         "options": {
           "enable": "Enable",
           "disable": "Disable",
+          "tosunCan": "Classic CAN",
+          "tosunIsoCanFd": "ISO CAN FD",
+          "tosunNonIsoCanFd": "Non-ISO CAN FD",
+          "tosunNormal": "Normal",
+          "tosunAckOff": "ACK Off",
+          "tosunRestricted": "Restricted",
           "noDatabase": "No Database"
         },
         "tooltips": {

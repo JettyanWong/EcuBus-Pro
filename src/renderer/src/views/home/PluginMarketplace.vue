@@ -578,11 +578,9 @@ async function fetchPlugins() {
     const message = i18next.t('pluginMarketplace.messages.loadFailed', {
       error: e?.message || i18next.t('common.unknownError')
     })
+    // Keep catalog failures inside the marketplace; background loading must not
+    // cover the Agent composer with an unrelated global notification.
     error.value = message
-    ElNotification.error({
-      message,
-      position: 'bottom-right'
-    })
   } finally {
     loading.value = false
   }

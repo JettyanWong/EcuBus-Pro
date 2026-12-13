@@ -11,6 +11,7 @@
     "src/renderer/src/worker/**/*.ts",
     "src/renderer/src/views/ostrace/**/*.ts"
  ],
+  "exclude": ["test/viewer/codexTask.spec.ts"],
   "compilerOptions": {
     "moduleResolution": "bundler",
     "composite": true,

@@ -12,7 +12,18 @@ export default defineConfig({
         src: resolve(__dirname, 'src')
       }
     },
-    plugins: [externalizeDepsPlugin(), ConditionalCompile()],
+    plugins: [
+      externalizeDepsPlugin({
+        exclude: [
+          '@csselectronics/node-client',
+          '@csselectronics/rest-client',
+          '@csselectronics/websocket-client',
+          '@preact/signals-core',
+          'ws'
+        ]
+      }),
+      ConditionalCompile()
+    ],
     build: {
       rollupOptions: {
         input: {

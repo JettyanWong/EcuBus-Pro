@@ -164,6 +164,45 @@
       </el-select>
     </el-form-item>
     <el-form-item
+      v-else-if="props.vendor == 'tosun'"
+      :label="i18next.t('uds.hardware.canNode.labels.res120Enable')"
+      prop="tosunRes"
+      :placeholder="i18next.t('uds.hardware.canNode.options.disable')"
+    >
+      <el-select v-model="data.tosunRes" :loading="deviceLoading" style="width: 300px">
+        <el-option :label="i18next.t('uds.hardware.canNode.options.enable')" :value="true" />
+        <el-option :label="i18next.t('uds.hardware.canNode.options.disable')" :value="false" />
+      </el-select>
+    </el-form-item>
+    <el-form-item
+      v-if="props.vendor == 'tosun' && data.canfd"
+      :label="i18next.t('uds.hardware.canNode.labels.tosunControllerType')"
+      prop="tosunControllerType"
+    >
+      <el-select v-model="data.tosunControllerType" style="width: 300px">
+        <el-option :label="i18next.t('uds.hardware.canNode.options.tosunCan')" :value="0" />
+        <el-option :label="i18next.t('uds.hardware.canNode.options.tosunIsoCanFd')" :value="1" />
+        <el-option
+          :label="i18next.t('uds.hardware.canNode.options.tosunNonIsoCanFd')"
+          :value="2"
+        />
+      </el-select>
+    </el-form-item>
+    <el-form-item
+      v-if="props.vendor == 'tosun' && data.canfd"
+      :label="i18next.t('uds.hardware.canNode.labels.tosunControllerMode')"
+      prop="tosunControllerMode"
+    >
+      <el-select v-model="data.tosunControllerMode" style="width: 300px">
+        <el-option :label="i18next.t('uds.hardware.canNode.options.tosunNormal')" :value="0" />
+        <el-option :label="i18next.t('uds.hardware.canNode.options.tosunAckOff')" :value="1" />
+        <el-option
+          :label="i18next.t('uds.hardware.canNode.options.tosunRestricted')"
+          :value="2"
+        />
+      </el-select>
+    </el-form-item>
+    <el-form-item
       v-else-if="props.vendor == 'candle' && getSelectedCandleDevice()?.extra?.candle?.Res"
       :label="i18next.t('uds.hardware.canNode.labels.res120Enable')"
       prop="candleRes"
@@ -814,6 +853,43 @@ const configInfo: Record<CanVendor, any> = {
       }
     }
   },
+  tosun: {
+    clock: false,
+    timeSeg1: false,
+    timeSeg2: false,
+    sjw: false,
+    preScaler: false,
+    freq: true,
+    zlgSpec: false,
+    can: {
+      bitrate: {
+        sjw: 1,
+        timeSeg1: 13,
+        timeSeg2: 2,
+        preScaler: 10,
+        freq: 500000,
+        clock: '80'
+      }
+    },
+    canFd: {
+      bitrate: {
+        sjw: 1,
+        timeSeg1: 13,
+        timeSeg2: 2,
+        preScaler: 10,
+        freq: 500000,
+        clock: '80'
+      },
+      bitratefd: {
+        sjw: 1,
+        timeSeg1: 7,
+        timeSeg2: 2,
+        preScaler: 4,
+        freq: 2000000,
+        clock: '80'
+      }
+    }
+  },
   renode: {
     clock: false,
     timeSeg1: false,
@@ -898,6 +974,12 @@ function getSelectedCandleDevice(): CanDevice | undefined {
   return deviceList.value.find((d) => d.handle === data.value.handle)
 }
 
+function getSelectedTosunDevice(): CanDevice | undefined {
+  if (props.vendor !== 'tosun') return undefined
+  if (data.value.handle === '' || data.value.handle == null) return undefined
+  return deviceList.value.find((d) => d.handle === data.value.handle)
+}
+
 /** Build dynamic candle config from the selected device's BT_CONST / BT_CONST_EXT capabilities */
 function getCandleDynamicConfig(isFd: boolean) {
   const dev = getSelectedCandleDevice()
@@ -957,6 +1039,10 @@ const showCandleTimingTable = computed(() => {
 })
 
 const showCanFdCheckbox = computed(() => {
+  if (props.vendor === 'tosun') {
+    const dev = getSelectedTosunDevice()
+    return dev ? !!dev.extra?.tosun?.fdSupported : true
+  }
   if (props.vendor !== 'candle') return true
   const dev = getSelectedCandleDevice()
   return !!dev?.extra?.candle?.fdSupported
@@ -1152,6 +1238,8 @@ function getBaudrateSP(speed: CanBitrate, index: number) {
     return `${(baudrate / 1000).toFixed(0)}K / ${(sample_point * 100).toFixed(2)}%`
   } else if (props.vendor == 'simulate' || props.vendor == 'renode') {
     return `${speed.freq / 1000}K/ ${i18next.t('uds.hardware.canNode.messages.dontCare')}`
+  } else if (props.vendor == 'tosun') {
+    return `${speed.freq / 1000}K`
   } else if (props.vendor == 'zlg') {
     if (data.value.bitrate.zlgSpec) {
       return i18next.t('uds.hardware.canNode.messages.zlgCheckCalculator')
@@ -1484,6 +1572,14 @@ const bitrateCheck = (rule: any, value: any, callback: any) => {
         }
       }
     }
+  } else if (props.vendor == 'tosun') {
+    if (!data.value.bitrate.freq) {
+      error0.value = true
+      callback(new Error(i18next.t('uds.hardware.canNode.validation.inputFrequency')))
+    } else if (data.value.canfd && !data.value.bitratefd?.freq) {
+      error1.value = true
+      callback(new Error(i18next.t('uds.hardware.canNode.validation.inputDataFrequency')))
+    }
   } else if (props.vendor == 'zlg') {
     if (data.value.bitrate.zlgSpec) {
       callback()
@@ -1592,6 +1688,11 @@ onBeforeMount(() => {
     data.value.renodePort ??= RENODE_DEFAULT_PORT
     data.value.renodeMachine ??= RENODE_DEFAULT_MACHINE
     data.value.renodeBus ??= RENODE_DEFAULT_BUS
+  }
+  if (props.vendor === 'tosun') {
+    data.value.tosunControllerType ??= 1
+    data.value.tosunControllerMode ??= 0
+    data.value.tosunRes ??= false
   }
 })
 onMounted(() => {

@@ -410,42 +410,42 @@
       "name": "basicTaskFirst",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(107,130,35)"
+      "color": "rgb(234,197,20)"
     },
     {
       "id": 1,
       "name": "extendedTaskFirst",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(159,113,167)"
+      "color": "rgb(147,224,81)"
     },
     {
       "id": 2,
       "name": "extendedTaskSecond",
       "coreId": 0,
       "type": 0,
-      "color": "rgb(163,63,48)"
+      "color": "rgb(186,123,91)"
     },
     {
       "id": 0,
       "name": "Timer2Int",
       "coreId": 0,
       "type": 1,
-      "color": "rgb(167,139,183)"
+      "color": "rgb(232,83,121)"
     },
     {
       "id": 0,
       "name": "CanRxInt",
       "coreId": 0,
       "type": 1,
-      "color": "rgb(239,25,113)"
+      "color": "rgb(251,250,182)"
     },
     {
       "id": 0,
       "name": "CanTxInt",
       "coreId": 0,
       "type": 1,
-      "color": "rgb(101,51,37)"
+      "color": "rgb(211,32,12)"
     }
   ],
   "resourceConfigs": [

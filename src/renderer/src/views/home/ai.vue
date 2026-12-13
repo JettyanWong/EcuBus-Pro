@@ -1,5 +1,6 @@
 <template>
   <div class="ai-settings">
+    <AgentSettings />
     <el-form :model="form" label-width="auto">
       <el-form-item>
         <template #label>
@@ -22,6 +23,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
+import AgentSettings from './agentSettings.vue'
 import { QuestionFilled } from '@element-plus/icons-vue'
 import { assign, isEqual, cloneDeep } from 'lodash'
 

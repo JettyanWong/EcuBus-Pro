@@ -1,5 +1,7 @@
 <template>
   <div class="mainWindow">
+    <LocalUpdatePanel />
+    <el-alert v-if="updateError" :title="updateError" type="error" :closable="false" />
     <el-row style="margin: 20px">
       <el-col :span="6">
         <el-button
@@ -57,7 +59,7 @@
     </el-divider>
     <div id="release_note">
       <div v-if="doc != ''" style="text-align: left; margin: 20px; color: #303133">
-        <div class="readme" v-html="doc" />
+        <pre class="readme" style="white-space: pre-wrap; color: var(--el-text-color-primary)">{{ doc }}</pre>
       </div>
       <div v-else>
         <el-skeleton :rows="5" />
@@ -71,48 +73,10 @@ import { ref, watch, inject, Ref, onMounted, onUnmounted, toRef } from 'vue'
 import { ProgressInfo, UpdateDownloadedEvent, UpdateInfo } from 'electron-updater'
 import { version } from '../../../../../package.json'
 import { ElMessage } from 'element-plus'
-import { marked, MarkedExtension } from 'marked'
 import './readme.css'
 import i18next from 'i18next'
-
-function addLocalBaseUrl() {
-  // extension code here
-  const reIsAbsolute = /[\w+\-+]+:\/\//
-  return {
-    walkTokens: (token: any) => {
-      // Markdown links/images
-      if (['link', 'image'].includes(token.type)) {
-        const tempToken = token
-        if (reIsAbsolute.test(tempToken.href)) {
-          return
-        }
-        if (tempToken.href.startsWith('http')) {
-          return
-        }
-        tempToken.href = 'https://ecubus.oss-cn-chengdu.aliyuncs.com/app/' + tempToken.href
-        return
-      }
-      // Raw HTML <img> tags inside markdown
-      if (token.type === 'html' && typeof token.text === 'string') {
-        const html: string = token.text
-        const replaced = html.replace(
-          /<img\s+([^>]*?)src=("|')([^"']+)(\2)([^>]*)>/gi,
-          (_m, pre, q, src, _q2, post) => {
-            if (reIsAbsolute.test(src) || /^data:/i.test(src)) {
-              return `<img ${pre}src=${q}${src}${q}${post}>`
-            }
-            if (src.startsWith('http')) {
-              return `<img ${pre}src=${q}${src}${q}${post}>`
-            }
-            const newSrc = 'https://ecubus.oss-cn-chengdu.aliyuncs.com/app/' + src
-            return `<img ${pre}src=${q}${newSrc}${q}${post}>`
-          }
-        )
-        token.text = replaced
-      }
-    }
-  } as MarkedExtension
-}
+import LocalUpdatePanel from './localUpdatePanel.vue'
+const updateError = ref('')
 
 const hasUpdate = defineModel({
   required: true,
@@ -141,7 +105,6 @@ onMounted(() => {
       window.electron.ipcRenderer.send('ipc-open-link', href)
     }
   })
-  marked.use(addLocalBaseUrl())
   window.electron.ipcRenderer.on('ipc-update-available', (event, info: UpdateInfo) => {
     /* open dialog when a new verison available */
 
@@ -157,8 +120,8 @@ onMounted(() => {
     // })
   })
   window.electron.ipcRenderer.on('ipc-update-error', (event, err: Error) => {
-    // ElMessage.error(err.message)
-    null
+    started.value = false
+    updateError.value = `更新失败：${err.message || err}。请确认仓库已发布 Release、安装程序和 latest.yml，或使用本地更新。`
   })
   window.electron.ipcRenderer.on('ipc-update-download-progress', (event, per: ProgressInfo) => {
     percent.value = Math.round(per.percent)
@@ -171,14 +134,13 @@ onMounted(() => {
     downloaded.value = true
     percent.value = 100
   })
-  checkUpdate()
   window.electron.ipcRenderer
     .invoke('ipc-update-releases-note')
     .then((html: string) => {
-      doc.value = marked.parse(html) as any
+      doc.value = html
     })
     .catch((err: Error) => {
-      null
+      doc.value = `无法读取仓库发布说明：${err.message}`
     })
 })
 onUnmounted(() => {
@@ -193,6 +155,7 @@ onUnmounted(() => {
 function checkUpdate() {
   //fix it
   hasUpdate.value = false
+  updateError.value = ''
   window.electron.ipcRenderer.send('ipc-check-update')
 }
 function startUpdate() {

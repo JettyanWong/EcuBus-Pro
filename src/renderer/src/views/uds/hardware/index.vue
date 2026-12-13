@@ -564,6 +564,17 @@ async function buildTree() {
     t.push(toomoss)
     addSubTree('toomoss', toomoss, deviceIndexMap)
   }
+  if (vendors.includes('tosun')) {
+    const tosun: tree = {
+      label: i18next.t('uds.hardware.vendors.tosun'),
+      vendor: 'tosun',
+      append: false,
+      id: 'TOSUN',
+      children: []
+    }
+    t.push(tosun)
+    addSubTree('tosun', tosun, deviceIndexMap)
+  }
   if (vendors.includes('vector')) {
     const vector: tree = {
       label: i18next.t('uds.hardware.vendors.vector'),

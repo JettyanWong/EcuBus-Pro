@@ -264,6 +264,13 @@
         <!-- <span class="remove" @click="removeItem(item.i)">x</span> -->
       </div>
     </div>
+    <AgentWorkbench
+      :top="heightOffset"
+      :workspace-width="contentW"
+      :panel-width="agentPanelW"
+      :script-height="scriptH"
+      :bottom="bottomH"
+    />
     <div class="footer">
       <div v-for="item in project.project.wins" :key="item.id">
         <div v-if="item.layoutType == 'bottom'" :id="`win${item.id}`">
@@ -421,6 +428,8 @@ import { CirclePlusFilled, Delete, Edit, ArrowDown } from '@element-plus/icons-v
 import { usePanelLocale } from './panel/free/locale'
 import type { EcuBusPlugin, PluginItemConfig, PluginTabConfig } from '../../../../preload/plugin'
 import i18next from 'i18next'
+import AgentWorkbench from './agentWorkbench.vue'
+import { useAgentStore } from '@r/stores/agent'
 
 // TypeScript 接口定义
 interface TabItem {
@@ -452,10 +461,24 @@ interface TabConfig {
 const activeMenu = ref('')
 const pined = ref(true)
 const { width, height } = useWindowSize()
+const agent = useAgentStore()
+const agentPanelW = computed(() =>
+  agent.visible ? Math.min(Math.max(300, agent.width), Math.max(300, width.value - 500)) : 0
+)
+const scriptH = computed(() =>
+  agent.scriptVisible ? Math.min(300, Math.max(180, height.value * 0.32)) : 0
+)
 const graph = new joint.dia.Graph()
 const dataBase = useDataStore()
 const panelText = usePanelLocale()
 const project = useProjectStore()
+watch(
+  () => project.projectInfo.path + '/' + project.projectInfo.name,
+  () => {
+    agent.nodeId = ''
+    agent.scriptVisible = false
+  }
+)
 const runtime = useRuntimeStore()
 const pluginStore = usePluginStore()
 const layoutMaster = new Layout()
@@ -943,6 +966,14 @@ const baseTabsConfig = computed<TabConfig[]>(() => [
     labelKey: 'uds.tabs.home',
     icon: homeIcon,
     items: [
+      {
+        type: 'button',
+        label: 'AI Agent',
+        icon: codeIcon,
+        onClick: () => {
+          agent.visible = !agent.visible
+        }
+      },
       {
         type: 'button',
         label: 'Start',
@@ -1555,13 +1586,24 @@ const bottomH = computed(() => {
   }
   return h
 })
-const contentH = computed(() => height.value - heightOffset.value - bottomH.value)
-const contentW = computed(() => width.value)
+const contentH = computed(() =>
+  Math.max(100, height.value - heightOffset.value - bottomH.value - scriptH.value)
+)
+const contentW = computed(() => Math.max(320, width.value - agentPanelW.value))
 // const contentLeft = computed(() => Math.floor((width.value - contentW.value) / 2))
 layoutMaster.setWinSize(contentH.value, contentW.value)
 watch([contentH, contentW], (val) => {
   layoutMaster.setWinSize(val[0], val[1])
   layoutMaster.winSizeCheck(val[0], val[1])
+  if (agent.visible || agent.scriptVisible) {
+    for (const win of Object.values(project.project.wins)) {
+      if (win.hide || win.isExternal || win.layoutType || win.isMax) continue
+      win.pos.w = Math.min(win.pos.w, val[1])
+      win.pos.h = Math.min(win.pos.h, val[0])
+      win.pos.x = Math.max(0, Math.min(win.pos.x, val[1] - win.pos.w))
+      win.pos.y = Math.max(0, Math.min(win.pos.y, val[0] - win.pos.h))
+    }
+  }
 })
 </script>
 

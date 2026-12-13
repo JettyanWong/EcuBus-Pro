@@ -12,7 +12,19 @@ import { EventEmitter } from 'events'
 import { cloneDeep, set } from 'lodash'
 import { addrToId, CanError } from '../../share/can'
 import { CanLOG } from '../../log'
-import KV from './../build/Release/kvaser.node'
+type KvaserNative = typeof import('./../build/Release/kvaser.node')['default']
+let kvaserNative: KvaserNative | undefined
+let libraryPath = ''
+let libraryInitialized = false
+
+function getKvaserNative(): KvaserNative {
+  kvaserNative ??= require('./../build/Release/kvaser.node')
+  return kvaserNative
+}
+
+const KV: KvaserNative = new Proxy({} as KvaserNative, {
+  get: (_target, property) => Reflect.get(getKvaserNative(), property)
+})
 import { v4 } from 'uuid'
 import { CanBase } from '../base'
 import { LinDevice } from 'nodeCan/lin'
@@ -109,6 +121,7 @@ export class KVASER_CAN extends CanBase {
   }
   constructor(info: CanBaseInfo) {
     super()
+    KVASER_CAN.initializeLibrary()
     this.info = info
     this.id = this.info.id
 
@@ -188,14 +201,19 @@ export class KVASER_CAN extends CanBase {
     this.attachCanMessage(this.busloadCb)
   }
   static loadDllPath(dllPath: string) {
-    if (process.platform == 'win32') {
-      KV.LoadDll(dllPath)
+    libraryPath = dllPath
+  }
+  static initializeLibrary() {
+    if (process.platform == 'win32' && !libraryInitialized) {
+      KV.LoadDll(libraryPath)
       KV.canInitializeLibrary()
+      libraryInitialized = true
     }
   }
   static unloadDll() {
-    if (process.platform == 'win32') {
+    if (process.platform == 'win32' && libraryInitialized) {
       KV.canUnloadLibrary()
+      libraryInitialized = false
     }
   }
   callback() {
@@ -342,6 +360,7 @@ export class KVASER_CAN extends CanBase {
   }
   static override getValidDevices(reaload = true): CanDevice[] {
     if (process.platform == 'win32') {
+      KVASER_CAN.initializeLibrary()
       if (reaload) {
         KV.canUnloadLibrary()
         KV.canInitializeLibrary()
@@ -372,6 +391,7 @@ export class KVASER_CAN extends CanBase {
   }
   static getLinDevices(reaload = true): LinDevice[] {
     if (process.platform == 'win32') {
+      KVASER_CAN.initializeLibrary()
       if (reaload) {
         KV.canUnloadLibrary()
         KV.canInitializeLibrary()
@@ -408,6 +428,7 @@ export class KVASER_CAN extends CanBase {
 
   static override getLibVersion(): string {
     if (process.platform == 'win32') {
+      KVASER_CAN.initializeLibrary()
       const v = KV.canGetVersionEx(KV.canVERSION_CANLIB32_PRODVER)
       const buf = Buffer.alloc(2)
       buf.writeUInt16BE(v, 0)

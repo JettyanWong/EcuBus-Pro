@@ -20,6 +20,7 @@ import logConfig from './logConfig.vue'
 import replayConfig from './replayConfig.vue'
 import i18next from 'i18next'
 import { useGlobalStart } from '@r/stores/runtime'
+import { useAgentStore } from '@r/stores/agent'
 
 // Global map to store all ceil instances for cross-component access
 export const ceilInstanceMap = new Map<string, udsCeil>()
@@ -238,6 +239,7 @@ export class udsCeil {
       panel: boolean
       remove: boolean
       records?: boolean
+      script?: boolean
       lockY?: boolean
       lockX?: boolean
     }
@@ -350,6 +352,34 @@ export class udsCeil {
           }
         })
         toolsList.push(new RecordsButton())
+      }
+      if (button.script) {
+        const ScriptButton = (joint.elementTools.Button as any).extend({
+          name: 'script-button',
+          options: {
+            markup: [
+              { tagName: 'title', textContent: '查看模块脚本' },
+              { tagName: 'circle', attributes: { r: 7, fill: '#9663db', cursor: 'pointer' } },
+              {
+                tagName: 'text',
+                textContent: '</>',
+                attributes: {
+                  fill: '#fff',
+                  'font-size': 7,
+                  'font-family': 'Consolas, monospace',
+                  'text-anchor': 'middle',
+                  y: 2.5,
+                  'pointer-events': 'none'
+                }
+              }
+            ],
+            x: '0%',
+            y: '100%',
+            offset: { x: 27, y: -8 },
+            action: () => this.events.emit('script', this)
+          }
+        })
+        toolsList.push(new ScriptButton())
       }
       let offset = button.records ? -25 : -8
 
@@ -488,7 +518,16 @@ export class udsCeil {
     return this.data.id
   }
   on(
-    event: 'edit' | 'add' | 'remove' | 'panel' | 'play' | 'dblclick' | 'contextmenu' | 'records',
+    event:
+      | 'edit'
+      | 'add'
+      | 'remove'
+      | 'panel'
+      | 'play'
+      | 'dblclick'
+      | 'contextmenu'
+      | 'records'
+      | 'script',
     cb: (ceil: udsCeil) => void
   ) {
     this.events.on(event, cb)
@@ -789,6 +828,7 @@ export class Node extends udsCeil {
       {
         panel: ig.isTest ? false : true,
         records: !ig.isTest,
+        script: true,
         edit: true,
         remove: ig.isTest ? false : true,
         lockX: false,
@@ -1048,14 +1088,14 @@ export class UDSView {
     }
     const element = new Node(this.paper!, this.graph, id, data, nodeXOffset, -200)
     nodeXOffset -= 250
+    element.on('script', () => useAgentStore().openScript(id))
     element.on('records', () => {
       void this.layout
-        .addWin('moduleRecords', `${id}_records`, {
-          name: `${data.name} · 结构化记录`,
+        .addWin('moduleRecords', 'moduleRecords', {
           params: { nodeId: id }
         })
         .then(() => {
-          const win = useProjectStore().project.wins[`${id}_records`]
+          const win = useProjectStore().project.wins.moduleRecords
           if (win && !win.isMax) {
             win.pos.y = Math.max(0, Math.min(win.pos.y, this.layout.height - win.pos.h))
             win.pos.x = Math.max(0, Math.min(win.pos.x, this.layout.width - win.pos.w))
