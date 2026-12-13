@@ -12,19 +12,9 @@ import { EventEmitter } from 'events'
 import { cloneDeep, set } from 'lodash'
 import { addrToId, CanError } from '../../share/can'
 import { CanLOG } from '../../log'
-type KvaserNative = typeof import('./../build/Release/kvaser.node')['default']
-let kvaserNative: KvaserNative | undefined
+import KV from './../build/Release/kvaser.node'
 let libraryPath = ''
 let libraryInitialized = false
-
-function getKvaserNative(): KvaserNative {
-  kvaserNative ??= require('./../build/Release/kvaser.node')
-  return kvaserNative
-}
-
-const KV: KvaserNative = new Proxy({} as KvaserNative, {
-  get: (_target, property) => Reflect.get(getKvaserNative(), property)
-})
 import { v4 } from 'uuid'
 import { CanBase } from '../base'
 import { LinDevice } from 'nodeCan/lin'
